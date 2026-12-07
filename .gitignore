@@ -1,0 +1,28 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# OAuth credentials
+credentials.json
+token.json
+client_secret*.json
+
+# Frontend
+node_modules/
+dist/
+
+# Private business data
+private_data/
+logs/
+
+# IDE
+.vscode/
+.idea/
