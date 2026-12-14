@@ -1,23 +1,101 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
+from app.api.dependencies import DatabaseDep
+from app.database.mongodb import create_mongo_client
+from app.core.config import get_settings
+from app.core.logging import setup_logging
+from app.core.exceptions import AppException
+from app.core.exception_handlers import (
+    app_exception_handler,
+    unexpected_exception_handler
+)
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from app.core.exception_handlers import http_exception_handler
+from fastapi.exceptions import RequestValidationError
+from app.core.exception_handlers import validation_exception_handler
+
+
+# Application configuration
+settings = get_settings()
+
+setup_logging()
+
+logger = logging.getLogger(__name__)
+
+
+# Application lifecycle
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    client = create_mongo_client()
+
+    try:
+        await client.admin.command("ping")
+
+        app.state.mongo_client = client
+        app.state.database = client[settings.MONGODB_DB_NAME]
+
+        logger.info("MongoDB connected successfully")
+
+        yield
+
+    finally:
+        await client.close()
+        logger.info("MongoDB disconnected")
+
+
+# Application initialization
 app = FastAPI(
-    title="Agentic AI Sales Automation",
-    description="Autonomous multi-channel AI sales automation platform",
-    version="0.1.0"
+    title=settings.APP_NAME,
+    version=settings.APP_VERSION,
+    lifespan=lifespan
 )
 
 
+# Exception handlers
+app.add_exception_handler(
+    AppException,
+    app_exception_handler
+)
+
+app.add_exception_handler(
+    Exception,
+    unexpected_exception_handler
+)
+app.add_exception_handler(
+    StarletteHTTPException,
+    http_exception_handler
+)
+app.add_exception_handler(
+    RequestValidationError,
+    validation_exception_handler
+)
+
+
+
+# API endpoints
 @app.get("/")
 async def root():
-    return {
-        "message": "Agentic AI Sales Automation API",
-        "version": "0.1.0"
-    }
+    return {"message": settings.APP_NAME}
 
 
 @app.get("/health")
 async def health_check():
+    return {"status": "healthy"}
+
+
+@app.get("/health/db")
+async def database_health(db: DatabaseDep):
+    await db.command("ping")
+
     return {
-        "status": "healthy",
-        "service": "sales-agent-backend"
+        "status": "connected",
+        "database": db.name
     }
+
+
+@app.get("/test-validation")
+async def test_validation(age: int):
+    return {"age": age}
