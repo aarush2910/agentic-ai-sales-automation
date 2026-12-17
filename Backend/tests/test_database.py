@@ -25,7 +25,7 @@ def test_database_health(monkeypatch):
     client = TestClient(app)
 
     try:
-        response = client.get("/health/db")
+        response = client.get("/api/v1/health/db")
 
         assert response.status_code == 200
         assert response.json() == {

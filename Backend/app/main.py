@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from app.middleware.request_tracking import request_tracking_middleware
-from app.api.dependencies import DatabaseDep
 from app.database.mongodb import create_mongo_client
 from app.core.config import get_settings
 from app.core.logging import setup_logging
@@ -18,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from app.core.exception_handlers import validation_exception_handler
 from app.core.context import get_current_request_id
 from fastapi.middleware.cors import CORSMiddleware
-
+from app.api.v1.router import api_router
 
 # Application configuration
 settings = get_settings()
@@ -109,7 +108,8 @@ app.add_exception_handler(
     validation_exception_handler
 )
 
-
+# API Router Registration
+app.include_router(api_router)
 
 # API endpoints
 @app.get("/")
@@ -117,19 +117,7 @@ async def root():
     return {"message": settings.APP_NAME}
 
 
-@app.get("/health")
-async def health_check():
-    return {"status": "healthy"}
 
-
-@app.get("/health/db")
-async def database_health(db: DatabaseDep):
-    await db.command("ping")
-
-    return {
-        "status": "connected",
-        "database": db.name
-    }
 @app.get("/test-context")
 async def test_context():
     return {
