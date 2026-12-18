@@ -18,6 +18,7 @@ from app.core.exception_handlers import validation_exception_handler
 from app.core.context import get_current_request_id
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
+from app.database.indexes import create_indexes
 
 # Application configuration
 settings = get_settings()
@@ -39,6 +40,10 @@ async def lifespan(app: FastAPI):
         app.state.database = client[settings.MONGODB_DB_NAME]
 
         logger.info("MongoDB connected successfully")
+
+        await create_indexes(app.state.database)
+
+        logger.info("MongoDB indexes initialized successfully")
 
         yield
 
