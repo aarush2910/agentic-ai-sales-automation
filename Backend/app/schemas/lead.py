@@ -3,6 +3,9 @@ from datetime import datetime
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
 from app.models.lead import LeadStatus
+from bson import ObjectId
+from pydantic import field_validator
+
 
 
 class LeadCreate(BaseModel):
@@ -38,6 +41,8 @@ class LeadUpdate(BaseModel):
 
 class LeadResponse(LeadCreate):
 
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     organization_id: str
     source: str
@@ -47,3 +52,21 @@ class LeadResponse(LeadCreate):
     created_at: datetime
     updated_at: datetime
     last_contacted_at: datetime | None = None
+
+    @field_validator("id", "organization_id", mode="before")
+    @classmethod
+    def convert_object_id(cls, value):
+        if isinstance(value, ObjectId):
+            return str(value)
+
+        return value
+
+class LeadListResponse(BaseModel):
+
+    items: list[LeadResponse]
+    total: int
+    page: int
+    limit: int
+    total_pages: int
+    
+    

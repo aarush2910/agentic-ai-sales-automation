@@ -11,6 +11,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     APP_NAME: str = "Agentic AI Sales Automation"
     APP_VERSION: str = "0.1.0"
+    
     CORS_ORIGINS: list[str] = [
     "http://localhost:5173",
     "http://127.0.0.1:5173"
@@ -22,7 +23,8 @@ class Settings(BaseSettings):
     ] = "development"
 
     DEBUG: bool = False 
- 
+    ENABLE_DEV_ORG: bool = False
+    DEV_ORGANIZATION_ID: str | None = None
   # Database configuration
     MONGODB_URL: SecretStr
     MONGODB_DB_NAME: str = "sales_automation"
