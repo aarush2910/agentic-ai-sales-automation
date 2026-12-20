@@ -39,3 +39,11 @@ class ServiceUnavailableException(AppException):
             status_code=503,
             error_code="SERVICE_UNAVAILABLE"
         )
+
+class BadRequestException(AppException):
+    def __init__(self, message: str = "Bad request"):
+        super().__init__(
+            message=message,
+            status_code=400,
+            error_code="BAD_REQUEST"
+        )
